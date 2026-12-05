@@ -1,0 +1,832 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Browser Intelligence | Admin</title>
+
+<style>
+:root {
+  --bg: #0a0e18;
+  --panel: #141c2b;
+  --panel2: #101827;
+  --border: #29364d;
+  --text: #edf2ff;
+  --muted: #96a5be;
+  --blue: #87a7ff;
+  --green: #8ce0ad;
+  --red: #ff8585;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, Arial, sans-serif;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 15px;
+  font-weight: 650;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.primary {
+  background: var(--blue);
+  color: #101827;
+}
+
+.secondary {
+  background: #303e57;
+  color: white;
+}
+
+.danger {
+  background: #542c38;
+  color: #ffc3c3;
+}
+
+input, select {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 12px;
+  width: 100%;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: var(--blue);
+}
+
+.page {
+  max-width: 1250px;
+  margin: auto;
+  padding: 25px 16px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+}
+
+h1 {
+  font-size: 26px;
+  color: var(--blue);
+  margin: 0 0 6px;
+}
+
+h2 { font-size: 19px; }
+
+p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 20px;
+  border-radius: 13px;
+  margin-bottom: 16px;
+}
+
+#loginScreen {
+  max-width: 430px;
+  margin: 9vh auto;
+}
+
+#loginScreen h1 {
+  margin-bottom: 12px;
+}
+
+.field {
+  margin: 15px 0;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#loginMessage, #dashboardMessage {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.error { color: var(--red); }
+.success { color: var(--green); }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 13px;
+  margin-bottom: 16px;
+}
+
+.stat {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 17px;
+}
+
+.stat strong {
+  display: block;
+  font-size: 28px;
+  margin-top: 8px;
+  color: var(--blue);
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 190px auto;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.records {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.8fr) minmax(0, 1.5fr);
+  gap: 15px;
+}
+
+.record-list {
+  max-height: 650px;
+  overflow-y: auto;
+}
+
+.record {
+  width: 100%;
+  text-align: left;
+  display: block;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 14px;
+  margin-bottom: 9px;
+  border-radius: 9px;
+}
+
+.record.active {
+  border-color: var(--blue);
+  background: #202e48;
+}
+
+.record small {
+  display: block;
+  color: var(--muted);
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.record-detail {
+  min-width: 0;
+}
+
+.record-detail pre {
+  background: var(--panel2);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: auto;
+  max-height: 570px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--green);
+}
+
+.hidden { display: none !important; }
+
+.pill {
+  display: inline-block;
+  font-size: 11px;
+  padding: 5px 8px;
+  background: #273957;
+  color: #b9cbff;
+  border-radius: 5px;
+  margin-right: 5px;
+}
+
+@media(max-width: 700px) {
+  .stats { grid-template-columns: 1fr; }
+  .controls { grid-template-columns: 1fr; }
+  .records { grid-template-columns: 1fr; }
+  .record-list { max-height: 300px; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+
+<section id="loginScreen" class="card">
+
+  <h1>Browser Intelligence</h1>
+  <p>Administrator dashboard</p>
+
+  <div class="field">
+    <label for="email">Email address</label>
+    <input
+      id="email"
+      type="email"
+      autocomplete="username"
+      placeholder="Enter your admin email"
+      required
+    >
+  </div>
+
+  <div class="field">
+    <label for="password">Password</label>
+    <input
+      id="password"
+      type="password"
+      autocomplete="current-password"
+      placeholder="Enter your password"
+      required
+    >
+  </div>
+
+  <button class="primary" id="loginBtn" style="width:100%">
+    Sign In
+  </button>
+
+  <p id="loginMessage"></p>
+
+  <p class="muted">
+    Authorized administrators only.
+    Account registration is disabled on this page.
+  </p>
+
+</section>
+
+
+<!-- DASHBOARD -->
+
+<main id="dashboard" class="page hidden">
+
+  <header>
+    <div>
+      <h1>Browser Intelligence Lab</h1>
+      <div class="muted">Administrator dashboard · V3.0</div>
+    </div>
+
+    <div>
+      <button class="secondary" id="refreshBtn">
+        ↻ Refresh
+      </button>
+
+      <button class="danger" id="logoutBtn">
+        Sign Out
+      </button>
+    </div>
+  </header>
+
+  <div class="stats">
+
+    <div class="stat">
+      <span class="muted">Total loaded records</span>
+      <strong id="totalCount">0</strong>
+    </div>
+
+    <div class="stat">
+      <span class="muted">V1 records</span>
+      <strong id="v1Count">0</strong>
+    </div>
+
+    <div class="stat">
+      <span class="muted">V2 records</span>
+      <strong id="v2Count">0</strong>
+    </div>
+
+  </div>
+
+  <div class="card">
+
+    <h2>Visitor records</h2>
+
+    <p class="muted">
+      Showing up to 100 latest records from each collection.
+      Search applies to the records currently loaded.
+    </p>
+
+    <div class="controls">
+
+      <input
+        id="search"
+        type="search"
+        placeholder="Search records..."
+      >
+
+      <select id="versionFilter">
+        <option value="all">All versions</option>
+        <option value="browser_research">V1</option>
+        <option value="browser_research_v2">V2</option>
+      </select>
+
+      <button class="secondary" id="clearSearch">
+        Clear
+      </button>
+
+    </div>
+
+    <p id="dashboardMessage" class="muted">
+      Loading records...
+    </p>
+
+    <div class="records">
+
+      <div class="record-list" id="recordList">
+        <p class="muted">No records loaded.</p>
+      </div>
+
+      <div class="record-detail card">
+
+        <h2>Record details</h2>
+
+        <p class="muted" id="detailMeta">
+          Select a visitor record to inspect it.
+        </p>
+
+        <pre id="detailData">No record selected.</pre>
+
+        <button class="secondary" id="copyBtn" disabled>
+          Copy JSON
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <p class="muted">
+    This dashboard displays only records permitted by your
+    Firestore security rules. Handle IP and location information
+    as sensitive personal data.
+  </p>
+
+</main>
+
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+  getFirestore,
+  collection,
+  getDocs,
+  query,
+  orderBy,
+  limit
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+
+/* FIREBASE */
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDcOYDQTz-hlo05l4j8Bs718d0vgjAEDx0",
+  authDomain: "cred-e33ed.firebaseapp.com",
+  projectId: "cred-e33ed",
+  storageBucket: "cred-e33ed.firebasestorage.app",
+  messagingSenderId: "444847320943",
+  appId: "1:444847320943:web:4e5a05ea56014203d1829a"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+
+/* ELEMENTS */
+
+const loginScreen = document.getElementById("loginScreen");
+const dashboard = document.getElementById("dashboard");
+
+const loginBtn = document.getElementById("loginBtn");
+const loginMessage = document.getElementById("loginMessage");
+const dashboardMessage = document.getElementById("dashboardMessage");
+
+const recordList = document.getElementById("recordList");
+const detailData = document.getElementById("detailData");
+const detailMeta = document.getElementById("detailMeta");
+
+const search = document.getElementById("search");
+const versionFilter = document.getElementById("versionFilter");
+
+let allRecords = [];
+let selectedRecord = null;
+
+
+/* SAFE TEXT */
+
+function setText(element, value) {
+  element.textContent = value ?? "";
+}
+
+function showLoginError(message) {
+  loginMessage.className = "error";
+  setText(loginMessage, message);
+}
+
+
+/* LOGIN — NO SIGN UP FUNCTION */
+
+loginBtn.addEventListener("click", async () => {
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    showLoginError("Enter your email and password.");
+    return;
+  }
+
+  loginBtn.disabled = true;
+  setText(loginMessage, "Authenticating...");
+
+  try {
+
+    await signInWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
+
+    setText(loginMessage, "");
+
+  } catch (error) {
+
+    console.error(error);
+
+    showLoginError(
+      error.code === "auth/invalid-credential"
+        ? "Invalid email or password."
+        : error.code === "auth/too-many-requests"
+        ? "Too many attempts. Try again later."
+        : "Sign-in failed: " + error.code
+    );
+
+  } finally {
+    loginBtn.disabled = false;
+  }
+
+});
+
+
+/* ENTER KEY LOGIN */
+
+document.getElementById("password")
+.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    loginBtn.click();
+  }
+});
+
+
+/* AUTH STATE */
+
+onAuthStateChanged(auth, async (user) => {
+
+  if (user) {
+
+    loginScreen.classList.add("hidden");
+    dashboard.classList.remove("hidden");
+
+    await loadRecords();
+
+  } else {
+
+    dashboard.classList.add("hidden");
+    loginScreen.classList.remove("hidden");
+
+    allRecords = [];
+    selectedRecord = null;
+
+    recordList.replaceChildren();
+    detailData.textContent = "No record selected.";
+    detailMeta.textContent = "Select a visitor record.";
+
+  }
+
+});
+
+
+/* DATE FORMAT */
+
+function formatDate(timestamp) {
+
+  if (!timestamp) return "Date unavailable";
+
+  try {
+    return timestamp.toDate().toLocaleString();
+  } catch {
+    return "Date unavailable";
+  }
+
+}
+
+
+/* FETCH BOTH COLLECTIONS */
+
+async function fetchCollection(name) {
+
+  const q = query(
+    collection(db, name),
+    orderBy("createdAt", "desc"),
+    limit(100)
+  );
+
+  const snapshot = await getDocs(q);
+
+  return snapshot.docs.map(doc => ({
+    id: doc.id,
+    source: name,
+    data: doc.data()
+  }));
+
+}
+
+
+/* LOAD RECORDS */
+
+async function loadRecords() {
+
+  dashboardMessage.className = "muted";
+  setText(dashboardMessage, "Loading visitor records...");
+
+  const results = await Promise.allSettled([
+    fetchCollection("browser_research"),
+    fetchCollection("browser_research_v2")
+  ]);
+
+  allRecords = [];
+
+  let errors = [];
+
+  results.forEach((result, index) => {
+
+    const name = index === 0
+      ? "browser_research"
+      : "browser_research_v2";
+
+    if (result.status === "fulfilled") {
+      allRecords.push(...result.value);
+    } else {
+      errors.push(name + ": " + result.reason.message);
+      console.error(name, result.reason);
+    }
+
+  });
+
+  allRecords.sort((a, b) => {
+    const timeA = a.data.createdAt?.toMillis?.() || 0;
+    const timeB = b.data.createdAt?.toMillis?.() || 0;
+    return timeB - timeA;
+  });
+
+  document.getElementById("totalCount").textContent =
+    allRecords.length;
+
+  document.getElementById("v1Count").textContent =
+    allRecords.filter(r => r.source === "browser_research").length;
+
+  document.getElementById("v2Count").textContent =
+    allRecords.filter(r => r.source === "browser_research_v2").length;
+
+  if (errors.length) {
+    dashboardMessage.className = "error";
+    setText(
+      dashboardMessage,
+      "Some collections could not be loaded: " + errors.join(" | ")
+    );
+  } else {
+    dashboardMessage.className = "success";
+    setText(
+      dashboardMessage,
+      "Records loaded successfully."
+    );
+  }
+
+  renderRecords();
+
+}
+
+
+/* FILTER */
+
+function getFilteredRecords() {
+
+  const term = search.value.toLowerCase();
+  const version = versionFilter.value;
+
+  return allRecords.filter(record => {
+
+    if (version !== "all" && record.source !== version) {
+      return false;
+    }
+
+    const searchable = JSON.stringify(record.data)
+      .toLowerCase();
+
+    return (
+      searchable.includes(term) ||
+      record.id.toLowerCase().includes(term)
+    );
+
+  });
+
+}
+
+
+/* RENDER RECORD LIST */
+
+function renderRecords() {
+
+  const filtered = getFilteredRecords();
+
+  recordList.replaceChildren();
+
+  if (!filtered.length) {
+
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No matching records found.";
+
+    recordList.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach(record => {
+
+    const button = document.createElement("button");
+
+    button.className = "record" +
+      (selectedRecord?.id === record.id &&
+       selectedRecord?.source === record.source
+        ? " active" : "");
+
+    const title = document.createElement("strong");
+    title.textContent =
+      record.data.browser?.userAgent?.slice(0, 45) ||
+      record.data.browser?.platform ||
+      "Unknown browser";
+
+    const date = document.createElement("small");
+    date.textContent = formatDate(record.data.createdAt);
+
+    const source = document.createElement("small");
+    source.textContent =
+      record.source === "browser_research"
+        ? "Version 1"
+        : "Version 2";
+
+    button.append(title, date, source);
+
+    button.addEventListener("click", () => {
+      selectedRecord = record;
+      showRecord(record);
+      renderRecords();
+    });
+
+    recordList.appendChild(button);
+
+  });
+
+}
+
+
+/* SHOW RECORD DETAILS */
+
+function showRecord(record) {
+
+  const details = {
+    documentId: record.id,
+    collection: record.source,
+    ...record.data,
+    createdAt: record.data.createdAt?.toDate?.().toISOString()
+      || null
+  };
+
+  detailMeta.textContent =
+    "Document: " + record.id +
+    " | Collection: " + record.source;
+
+  detailData.textContent =
+    JSON.stringify(details, null, 2);
+
+  document.getElementById("copyBtn").disabled = false;
+
+}
+
+
+/* SEARCH EVENTS */
+
+search.addEventListener("input", renderRecords);
+
+versionFilter.addEventListener("change", renderRecords);
+
+document.getElementById("clearSearch")
+.addEventListener("click", () => {
+
+  search.value = "";
+  versionFilter.value = "all";
+
+  renderRecords();
+
+});
+
+
+/* COPY JSON */
+
+document.getElementById("copyBtn")
+.addEventListener("click", async () => {
+
+  if (!selectedRecord) return;
+
+  try {
+
+    await navigator.clipboard.writeText(
+      detailData.textContent
+    );
+
+    document.getElementById("copyBtn").textContent =
+      "Copied!";
+
+    setTimeout(() => {
+      document.getElementById("copyBtn").textContent =
+        "Copy JSON";
+    }, 1500);
+
+  } catch {
+    dashboardMessage.textContent =
+      "Could not access clipboard.";
+  }
+
+});
+
+
+/* REFRESH */
+
+document.getElementById("refreshBtn")
+.addEventListener("click", loadRecords);
+
+
+/* LOGOUT */
+
+document.getElementById("logoutBtn")
+.addEventListener("click", async () => {
+
+  try {
+    await signOut(auth);
+    loginMessage.textContent = "";
+  } catch (error) {
+    console.error(error);
+    dashboardMessage.textContent =
+      "Sign-out failed.";
+  }
+
+});
+
+</script>
+
+</body>
+</html>
