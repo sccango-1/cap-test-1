@@ -484,11 +484,11 @@ startBtn.addEventListener("click", async () => {
 
 /* SAVE TO FIRESTORE */
 
-saveBtn.addEventListener("click", async () => {
+
+async function saveDataToFirestore() {
 
   if (!collectedData || saved) return;
 
-  saveBtn.disabled = false;
   status.textContent = "Connecting to Firebase...";
 
   try {
@@ -512,18 +512,20 @@ saveBtn.addEventListener("click", async () => {
 
     saved = true;
 
-    preview.textContent =
-      JSON.stringify({
-        ...collectedData,
-        interaction: finalData.interaction,
-        uid: finalData.uid,
-        firestoreStatus: "Successfully saved"
-      }, null, 2);
+    preview.textContent = JSON.stringify({
+      ...collectedData,
+      interaction: finalData.interaction,
+      uid: finalData.uid,
+      firestoreStatus: "Successfully saved"
+    }, null, 2);
 
     status.textContent =
       "Successfully saved to Firestore!";
 
-    saveBtn.textContent = "Saved Successfully";
+    if (saveBtn) {
+      saveBtn.textContent = "Saved Successfully";
+      saveBtn.disabled = true;
+    }
 
   } catch (error) {
 
@@ -532,10 +534,9 @@ saveBtn.addEventListener("click", async () => {
     status.textContent =
       "Firebase error: " + error.message;
 
-    saveBtn.disabled = false;
   }
+}
 
-});
 
 
 </script>
