@@ -38,6 +38,7 @@
   </p>
 </div>
 
+
 <script type="module">
 
 import { initializeApp }
@@ -78,13 +79,14 @@ const preview = document.getElementById("preview");
 const previewSection = document.getElementById("previewSection");
 const startBtn = document.getElementById("startBtn");
 const saveBtn = document.getElementById("saveBtn");
+const status = document.getElementById("status");
 
 let collectedData = null;
 let startedAt = 0;
 let clickCount = 0;
 let maxScroll = 0;
 let visibilityChanges = 0;
-let saved = true;
+let saved = false;
 
 
 /* HELPERS */
@@ -101,8 +103,11 @@ function safePath() {
   return location.origin + location.pathname;
 }
 
+
 async function getPermissionStates() {
+
   const result = {};
+
   const names = [
     "geolocation",
     "notifications",
@@ -111,18 +116,28 @@ async function getPermissionStates() {
   ];
 
   for (const name of names) {
+
     try {
+
       if (navigator.permissions) {
+
         const permission =
           await navigator.permissions.query({ name });
 
         result[name] = permission.state;
+
       } else {
+
         result[name] = "unsupported";
+
       }
+
     } catch {
+
       result[name] = "unsupported";
+
     }
+
   }
 
   return result;
@@ -132,7 +147,9 @@ async function getPermissionStates() {
 /* OPTIONAL IP COLLECTION */
 
 async function getPublicIP() {
+
   try {
+
     const response = await fetch(
       "https://api.ipify.org?format=json",
       { cache: "no-store" }
@@ -143,11 +160,15 @@ async function getPublicIP() {
     }
 
     const result = await response.json();
+
     return result.ip || null;
 
   } catch (error) {
+
     console.error("IP lookup failed:", error);
+
     return null;
+
   }
 }
 
@@ -155,94 +176,150 @@ async function getPublicIP() {
 /* OPTIONAL GPS COLLECTION */
 
 function getLocation() {
+
   return new Promise((resolve) => {
 
     if (!navigator.geolocation) {
+
       resolve({
         status: "unsupported"
       });
+
       return;
+
     }
 
     navigator.geolocation.getCurrentPosition(
+
       (position) => {
+
         resolve({
+
           status: "granted",
+
           latitude: position.coords.latitude,
+
           longitude: position.coords.longitude,
+
           accuracyMeters: position.coords.accuracy,
+
           timestamp: new Date(
             position.timestamp
           ).toISOString()
+
         });
+
       },
 
       (error) => {
+
         resolve({
+
           status: "unavailable",
+
           reason: error.message
+
         });
+
       },
 
       {
+
         enableHighAccuracy: false,
         timeout: 15000,
         maximumAge: 60000
+
       }
+
     );
+
   });
+
 }
 
 
 /* STORAGE ESTIMATE */
 
 async function getStorageInfo() {
+
   try {
+
     if (!navigator.storage?.estimate) {
-      return { supported: false };
+
+      return {
+        supported: false
+      };
+
     }
 
-    const estimate = await navigator.storage.estimate();
+    const estimate =
+      await navigator.storage.estimate();
 
     return {
+
       supported: true,
+
       usageBytes: estimate.usage ?? null,
+
       quotaBytes: estimate.quota ?? null
+
     };
 
   } catch {
-    return { supported: false };
+
+    return {
+      supported: false
+    };
+
   }
+
 }
 
 
 /* PERFORMANCE INFORMATION */
 
 function getPerformanceInfo() {
+
   const navigation =
     performance.getEntriesByType("navigation")[0];
 
   if (!navigation) {
-    return { supported: false };
+
+    return {
+      supported: false
+    };
+
   }
 
   return {
+
     supported: true,
+
     durationMs: navigation.duration,
+
     dnsLookupMs:
       navigation.domainLookupEnd -
       navigation.domainLookupStart,
+
     connectionMs:
       navigation.connectEnd -
       navigation.connectStart,
+
     responseStartMs: navigation.responseStart,
+
     domContentLoadedMs:
       navigation.domContentLoadedEventEnd,
+
     loadCompleteMs: navigation.loadEventEnd,
+
     transferSizeBytes: navigation.transferSize,
+
     encodedBodyBytes: navigation.encodedBodySize,
+
     decodedBodyBytes: navigation.decodedBodySize
+
   };
+
 }
 
 
@@ -260,103 +337,201 @@ function getBaseInformation() {
   const uaData = nav.userAgentData;
 
   const media = (query) => {
+
     try {
+
       return window.matchMedia(query).matches;
+
     } catch {
+
       return null;
+
     }
+
   };
 
   return {
 
     browser: {
+
       userAgent: nav.userAgent || null,
+
       platform: nav.platform || null,
+
       language: nav.language || null,
+
       languages: nav.languages || [],
+
       cookieEnabled: nav.cookieEnabled,
+
       doNotTrack: nav.doNotTrack || null,
+
       userAgentData: uaData ? {
+
         brands: uaData.brands,
+
         mobile: uaData.mobile,
+
         platform: uaData.platform
+
       } : null
+
     },
 
     device: {
-      hardwareConcurrency: nav.hardwareConcurrency || null,
-      deviceMemoryGB: nav.deviceMemory || null,
-      maxTouchPoints: nav.maxTouchPoints || 0,
-      mobileDeviceReported: uaData?.mobile ?? null,
-      pdfViewerEnabled: nav.pdfViewerEnabled ?? null
+
+      hardwareConcurrency:
+        nav.hardwareConcurrency || null,
+
+      deviceMemoryGB:
+        nav.deviceMemory || null,
+
+      maxTouchPoints:
+        nav.maxTouchPoints || 0,
+
+      mobileDeviceReported:
+        uaData?.mobile ?? null,
+
+      pdfViewerEnabled:
+        nav.pdfViewerEnabled ?? null
+
     },
 
     display: {
+
       screenWidth: screen.width,
+
       screenHeight: screen.height,
+
       availableWidth: screen.availWidth,
+
       availableHeight: screen.availHeight,
+
       colorDepth: screen.colorDepth,
+
       pixelDepth: screen.pixelDepth,
+
       pixelRatio: devicePixelRatio,
+
       viewportWidth: innerWidth,
+
       viewportHeight: innerHeight,
-      orientation: screen.orientation?.type || null,
-      darkMode: media("(prefers-color-scheme: dark)"),
-      reducedMotion: media("(prefers-reduced-motion: reduce)"),
-      highContrast: media("(prefers-contrast: more)"),
-      hoverSupported: media("(hover: hover)"),
-      coarsePointer: media("(pointer: coarse)")
+
+      orientation:
+        screen.orientation?.type || null,
+
+      darkMode:
+        media("(prefers-color-scheme: dark)"),
+
+      reducedMotion:
+        media("(prefers-reduced-motion: reduce)"),
+
+      highContrast:
+        media("(prefers-contrast: more)"),
+
+      hoverSupported:
+        media("(hover: hover)"),
+
+      coarsePointer:
+        media("(pointer: coarse)")
+
     },
 
     network: {
+
       online: nav.onLine,
-      effectiveType: connection?.effectiveType || null,
-      downlinkMbps: connection?.downlink || null,
-      rttMs: connection?.rtt || null,
-      saveData: connection?.saveData ?? null
+
+      effectiveType:
+        connection?.effectiveType || null,
+
+      downlinkMbps:
+        connection?.downlink || null,
+
+      rttMs:
+        connection?.rtt || null,
+
+      saveData:
+        connection?.saveData ?? null
+
     },
 
     environment: {
+
       timezone: Intl.DateTimeFormat()
         .resolvedOptions().timeZone,
+
       locale: Intl.DateTimeFormat()
         .resolvedOptions().locale,
+
       localTimestamp: new Date().toISOString(),
+
       visibility: document.visibilityState,
+
       historyLength: history.length
+
     },
 
     visit: {
+
       page: safePath(),
-      referrerOrigin: safeOrigin(document.referrer)
+
+      referrerOrigin:
+        safeOrigin(document.referrer)
+
     },
 
     capabilities: {
+
       geolocation: !!nav.geolocation,
+
       permissionsAPI: !!nav.permissions,
+
       storageEstimate: !!nav.storage?.estimate,
+
       serviceWorker: !!nav.serviceWorker,
+
       webGL: (() => {
+
         try {
-          const canvas = document.createElement("canvas");
+
+          const canvas =
+            document.createElement("canvas");
+
           return !!(
             canvas.getContext("webgl") ||
             canvas.getContext("experimental-webgl")
           );
+
         } catch {
+
           return false;
+
         }
+
       })(),
-      webAssembly: typeof WebAssembly !== "undefined",
-      webRTC: !!nav.mediaDevices,
-      bluetoothAPI: !!nav.bluetooth,
-      usbAPI: !!nav.usb,
-      nfcAPI: !!nav.nfc,
-      vibrationAPI: !!nav.vibrate
+
+      webAssembly:
+        typeof WebAssembly !== "undefined",
+
+      webRTC:
+        !!nav.mediaDevices,
+
+      bluetoothAPI:
+        !!nav.bluetooth,
+
+      usbAPI:
+        !!nav.usb,
+
+      nfcAPI:
+        !!nav.nfc,
+
+      vibrationAPI:
+        !!nav.vibrate
+
     }
 
   };
+
 }
 
 
@@ -367,55 +542,198 @@ function startSessionMonitoring() {
   startedAt = performance.now();
 
   document.addEventListener("click", () => {
+
     clickCount++;
+
     updatePreview();
+
   });
 
   window.addEventListener("scroll", () => {
+
     const total =
       document.documentElement.scrollHeight -
       window.innerHeight;
 
     if (total > 0) {
+
       maxScroll = Math.max(
+
         maxScroll,
+
         Math.round(
           (window.scrollY / total) * 100
         )
+
       );
+
     }
+
   }, { passive: true });
 
   document.addEventListener("visibilitychange", () => {
+
     visibilityChanges++;
+
   });
 
 }
 
+
 function getInteractionInfo() {
+
   return {
+
     clickCount,
+
     maximumScrollPercent: maxScroll,
+
     activeElapsedSeconds: startedAt
-      ? Math.round((performance.now() - startedAt) / 1000)
+
+      ? Math.round(
+          (performance.now() - startedAt) / 1000
+        )
+
       : 0,
+
     visibilityChanges
+
   };
+
 }
 
 
 /* PREVIEW */
 
 function updatePreview() {
-  if (!collectedData) return;
+
+  if (!collectedData || !preview) return;
 
   const previewData = {
+
     ...collectedData,
+
     interaction: getInteractionInfo()
+
   };
 
   preview.textContent =
     JSON.stringify(previewData, null, 2);
+
+}
+
+
+/* FIRESTORE SAVE */
+
+async function saveDataToFirestore() {
+
+  if (!collectedData || saved) return;
+
+  if (status) {
+    status.textContent = "Connecting to Firebase...";
+  }
+
+  try {
+
+    // Anonymous authentication
+
+    const credential = auth.currentUser
+
+      ? { user: auth.currentUser }
+
+      : await signInAnonymously(auth);
+
+
+    // Prepare final data
+
+    const finalData = {
+
+      ...collectedData,
+
+      interaction: getInteractionInfo(),
+
+      uid: credential.user.uid,
+
+      createdAt: serverTimestamp()
+
+    };
+
+
+    // Save document
+
+    const docRef = await addDoc(
+
+      collection(db, "browser_research_v2"),
+
+      finalData
+
+    );
+
+
+    // Confirm successful save
+
+    saved = true;
+
+
+    // Update preview
+
+    if (preview) {
+
+      preview.textContent = JSON.stringify({
+
+        ...collectedData,
+
+        interaction: finalData.interaction,
+
+        uid: finalData.uid,
+
+        firestoreDocumentId: docRef.id,
+
+        firestoreStatus: "Successfully saved"
+
+      }, null, 2);
+
+    }
+
+
+    if (status) {
+
+      status.textContent =
+        "Successfully saved to Firestore!";
+
+    }
+
+
+    if (saveBtn) {
+
+      saveBtn.textContent = "Saved Successfully";
+
+      saveBtn.disabled = true;
+
+    }
+
+
+    console.log(
+      "Firestore save successful:",
+      docRef.id
+    );
+
+
+  } catch (error) {
+
+    console.error("Firestore error:", error);
+
+    if (status) {
+
+      status.textContent =
+        "Firestore error: " + error.message;
+
+    }
+
+    saved = false;
+
+  }
+
 }
 
 
@@ -424,8 +742,14 @@ function updatePreview() {
 startBtn.addEventListener("click", async () => {
 
   startBtn.disabled = true;
-  
+
+  if (status) {
+    status.textContent = "Collecting information...";
+  }
+
   try {
+
+    // Read consent
 
     const ipConsent =
       document.getElementById("ipConsent").checked;
@@ -433,112 +757,119 @@ startBtn.addEventListener("click", async () => {
     const geoConsent =
       document.getElementById("geoConsent").checked;
 
+
+    // Collect browser information
+
     const base = getBaseInformation();
 
+
     const [
+
       storage,
+
       permissions,
+
       publicIP,
+
       location
+
     ] = await Promise.all([
+
       getStorageInfo(),
-      getPublicIP(),
-      getLocation(),
+
+      getPermissionStates(),
+
+      ipConsent
+        ? getPublicIP()
+        : Promise.resolve(null),
+
+      geoConsent
+        ? getLocation()
+        : Promise.resolve({
+            status: "not-consented"
+          })
+
     ]);
 
+
+    // Store collected information
+
     collectedData = {
+
       ...base,
 
       storage,
+
       permissions,
 
+      performance: getPerformanceInfo(),
+
       optionalCollection: {
+
         ipConsent,
+
         publicIP,
+
         locationConsent: geoConsent,
+
         location
+
       },
 
       consent: {
+
         main: true,
+
         ip: ipConsent,
+
         location: geoConsent,
+
         version: "2.0",
+
         timestamp: new Date().toISOString()
+
       }
+
     };
+
+
+    // Start monitoring
 
     startSessionMonitoring();
 
-    previewSection.hidden = false;
+
+    // Display preview
+
+    if (previewSection) {
+      previewSection.hidden = false;
+    }
+
     updatePreview();
+
+
+    // AUTOMATIC FIRESTORE SAVE
+
+    await saveDataToFirestore();
+
 
   } catch (error) {
 
-    console.error(error);
+    console.error("Collection error:", error);
+
+    if (status) {
+
+      status.textContent =
+        "Collection error: " + error.message;
+
+    }
+
     startBtn.disabled = false;
+
   }
 
 });
 
-
-/* SAVE TO FIRESTORE */
-
-
-async function saveDataToFirestore() {
-
-  if (!collectedData || saved) return;
-
-  status.textContent = "Connecting to Firebase...";
-
-  try {
-
-    const credential = auth.currentUser
-      ? { user: auth.currentUser }
-      : await signInAnonymously(auth);
-
-    const finalData = {
-      ...collectedData,
-      interaction: getInteractionInfo(),
-
-      uid: credential.user.uid,
-      createdAt: serverTimestamp()
-    };
-
-    await addDoc(
-      collection(db, "browser_research_v2"),
-      finalData
-    );
-
-    saved = true;
-
-    preview.textContent = JSON.stringify({
-      ...collectedData,
-      interaction: finalData.interaction,
-      uid: finalData.uid,
-      firestoreStatus: "Successfully saved"
-    }, null, 2);
-
-    status.textContent =
-      "Successfully saved to Firestore!";
-
-    if (saveBtn) {
-      saveBtn.textContent = "Saved Successfully";
-      saveBtn.disabled = true;
-    }
-
-  } catch (error) {
-
-    console.error(error);
-
-    status.textContent =
-      "Firebase error: " + error.message;
-
-  }
-}
-
-
-
+</script>
 </script>
 </body>
 </html>
