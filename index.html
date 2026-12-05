@@ -4,30 +4,42 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title></title>
+<title>Browser Intelligence Lab | V2</title>
+
+<style>
+</style>
 </head>
 
 <body>
+<input type="checkbox" id="mainConsent" checked>
+<input type="checkbox" id="ipConsent" checked>
+<input type="checkbox" id="geoConsent" checked>
+<button class="primary" id="startBtn">Start Collection</button>
+<button class="secondary" id="declineBtn" hidden>Decline</button>
 
-<input type="checkbox" id="mainConsent" hidden checked>
-<input type="checkbox" id="ipConsent" hidden checked>
-<input type="checkbox" id="geoConsent" hidden checked>
+  <p id="status">Waiting for consent.</p>
+</div>
 
-<button id="startBtn">
-  Start Collection
-</button>
+<div class="card" id="previewSection" hidden>
+  <h2>03 — Live collection preview</h2>
 
-<button id="declineBtn">
-  Decline
-</button>
+  <p>
+    The following information is being prepared for your
+    review. Session interaction statistics update as you
+    use this page.
+  </p>
 
-<pre id="preview" hidden></pre>
+  <pre id="preview">Waiting...</pre>
 
-<div id="previewSection" hidden></div>
+  <button class="primary" id="saveBtn">
+    Save Information to Firestore
+  </button>
 
-<p id="status" hidden></p>
-
-<button id="saveBtn" hidden></button>
+  <p class="small">
+    Nothing is uploaded to Firestore until you press
+    the save button.
+  </p>
+</div>
 
 <script type="module">
 
