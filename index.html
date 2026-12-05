@@ -2,486 +2,252 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Website Data Collection Lab</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Browser Data Research Lab</title>
 
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #10131c;
-      color: white;
-      margin: 0;
-      padding: 40px 20px;
-    }
+<style>
+* { box-sizing: border-box; }
 
-    .container {
-      max-width: 750px;
-      margin: auto;
-    }
+body {
+  margin: 0;
+  padding: 30px 16px;
+  background: #10131c;
+  color: #f1f3f9;
+  font-family: Arial, sans-serif;
+}
 
-    .panel {
-      background: #1c2230;
-      padding: 25px;
-      border-radius: 14px;
-      margin: 20px 0;
-    }
+.container {
+  max-width: 760px;
+  margin: auto;
+  background: #1b2030;
+  padding: 28px;
+  border-radius: 16px;
+}
 
-    button {
-      padding: 12px 20px;
-      border: 0;
-      border-radius: 8px;
-      cursor: pointer;
-      margin: 5px;
-      font-weight: bold;
-    }
+h1 { color: #8da9ff; }
 
-    .accept { background: #42d392; }
-    .reject { background: #e35d6a; color: white; }
+p { line-height: 1.7; color: #c4cada; }
 
-    .muted { color: #aab2c5; }
-    #status { color: #42d392; }
-    pre {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      font-size: 12px;
-    }
-  </style>
+.data {
+  background: #111725;
+  padding: 15px;
+  border-radius: 10px;
+  margin: 18px 0;
+  overflow-wrap: anywhere;
+}
+
+button {
+  padding: 13px 20px;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+  margin: 5px;
+}
+
+#consent { background: #7797ff; color: #10131c; }
+#decline { background: #343b4e; color: white; }
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  color: #a9c7ff;
+}
+
+#status { color: #9de6ad; }
+</style>
 </head>
 
 <body>
 <div class="container">
 
-  <h1>Website Data Collection Lab</h1>
-  <p class="muted">
-    An educational demonstration of website analytics
-    and browser information collection.
+<h1>Browser Data Research Lab</h1>
+
+<p>
+This educational experiment demonstrates what information a
+website can obtain through standard browser APIs.
+</p>
+
+<div class="data">
+  <h3>What will be collected?</h3>
+  <p>
+    Browser information, device capabilities, display settings,
+    language, time zone, network status and visit information.
   </p>
+  <p>
+    The information will be stored in a Firebase Firestore
+    database after your consent.
+  </p>
+  <p>
+    No camera, microphone, GPS, contacts, files or passwords
+    will be accessed.
+  </p>
+</div>
 
-  <div class="panel" id="consentPanel">
-    <h2>Privacy & Data Collection Notice</h2>
+<label>
+  <input type="checkbox" id="agree">
+  I understand the information above and consent to its collection.
+</label>
 
-    <p>
-      This demonstration collects limited browser, device,
-      visit and interaction analytics after your permission.
-      The information is stored in Firebase Firestore.
-    </p>
+<br><br>
 
-    <p>
-      No camera, microphone, clipboard, precise location,
-      passwords or hidden device information are collected.
-    </p>
+<button id="consent">Consent & Start Experiment</button>
+<button id="decline">Decline</button>
 
-    <p>
-      Read the collection details before agreeing.
-      You can withdraw your consent at any time.
-    </p>
+<h3>Collection status</h3>
+<p id="status">Waiting for your choice.</p>
 
-    <label>
-      <input type="checkbox" id="consentCheck">
-      I have read this notice and agree to the described
-      analytics collection and storage.
-    </label>
-
-    <br><br>
-
-    <button class="accept" id="acceptBtn">
-      Agree & Start
-    </button>
-
-    <button class="reject" id="rejectBtn">
-      Decline
-    </button>
-  </div>
-
-  <div class="panel">
-    <h2>Collection Status</h2>
-    <p id="status">Waiting for consent...</p>
-    <pre id="preview">No data collected.</pre>
-    <button id="withdrawBtn" hidden>
-      Withdraw consent
-    </button>
-  </div>
-
-  <div class="panel">
-    <h2>Demo interaction area</h2>
-    <p>
-      Interactions with the following elements are counted
-      only after consent.
-    </p>
-
-    <button data-track="demo-button">
-      Demo button 1
-    </button>
-
-    <button data-track="demo-button">
-      Demo button 2
-    </button>
-
-    <p>Scroll down to test scroll analytics.</p>
-  </div>
-
-  <div style="height:1000px">
-    <p class="muted">
-      Scroll demonstration area.
-    </p>
-  </div>
+<div class="data">
+  <h3>Collected information preview</h3>
+  <pre id="preview">No information collected.</pre>
+</div>
 
 </div>
 
 <script type="module">
 
-  import { initializeApp } from
-    "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
-  import {
-    getFirestore,
-    collection,
-    addDoc,
-    updateDoc,
-    doc,
-    deleteDoc,
-    serverTimestamp
-  } from
-    "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  import {
-    getAuth,
-    signInAnonymously
-  } from
-    "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import {
+  getAuth,
+  signInAnonymously
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
+const firebaseConfig = {
+  apiKey: "AIzaSyDcOYDQTz-hlo05l4j8Bs718d0vgjAEDx0",
+  authDomain: "cred-e33ed.firebaseapp.com",
+  projectId: "cred-e33ed",
+  storageBucket: "cred-e33ed.firebasestorage.app",
+  messagingSenderId: "444847320943",
+  appId: "1:444847320943:web:4e5a05ea56014203d1829a"
+};
 
-  // YOUR FIREBASE CONFIGURATION
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyDcOYDQTz-hlo05l4j8Bs718d0vgjAEDx0",
-    authDomain: "cred-e33ed.firebaseapp.com",
-    projectId: "cred-e33ed",
-    storageBucket: "cred-e33ed.firebasestorage.app",
-    messagingSenderId: "444847320943",
-    appId: "1:444847320943:web:4e5a05ea56014203d1829a"
-  };
+const status = document.getElementById("status");
+const preview = document.getElementById("preview");
 
+function getBrowserData() {
+  const nav = navigator;
 
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  const auth = getAuth(app);
+  const connection =
+    nav.connection ||
+    nav.mozConnection ||
+    nav.webkitConnection;
 
-  const status = document.getElementById("status");
-  const preview = document.getElementById("preview");
+  return {
+    browser: {
+      userAgent: nav.userAgent || null,
+      platform: nav.platform || null,
+      language: nav.language || null,
+      languages: nav.languages || [],
+      cookieEnabled: nav.cookieEnabled,
+      doNotTrack: nav.doNotTrack || null
+    },
 
-  let active = false;
-  let documentId = null;
-  let startedAt = null;
-  let events = [];
-  let lastSavedEventCount = 0;
-  let scrollMilestones = new Set();
+    device: {
+      hardwareConcurrency: nav.hardwareConcurrency || null,
+      deviceMemory: nav.deviceMemory || null,
+      maxTouchPoints: nav.maxTouchPoints || 0,
+      pdfViewerEnabled: nav.pdfViewerEnabled ?? null
+    },
 
-  let sessionId = null;
+    display: {
+      screenWidth: screen.width,
+      screenHeight: screen.height,
+      availableWidth: screen.availWidth,
+      availableHeight: screen.availHeight,
+      colorDepth: screen.colorDepth,
+      pixelRatio: window.devicePixelRatio,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight
+    },
 
-  const consentPanel =
-    document.getElementById("consentPanel");
-
-
-  // Browser information, collected only after consent.
-
-  function collectBrowserData() {
-
-    const nav = navigator;
-
-    return {
-      userAgent: nav.userAgent,
-      language: nav.language,
-      languages: nav.languages,
-      platform: nav.platform,
-      timezone:
-        Intl.DateTimeFormat().resolvedOptions().timeZone,
-
-      cookiesEnabled: nav.cookieEnabled,
+    network: {
       online: nav.onLine,
+      effectiveType: connection?.effectiveType || null,
+      downlink: connection?.downlink || null,
+      rtt: connection?.rtt || null
+    },
 
-      screen: {
-        width: screen.width,
-        height: screen.height,
-        colorDepth: screen.colorDepth,
-        pixelRatio: devicePixelRatio
-      },
+    browserEnvironment: {
+      timezone: Intl.DateTimeFormat()
+        .resolvedOptions().timeZone,
+      localTime: new Date().toISOString(),
+      visibility: document.visibilityState,
+      historyLength: history.length
+    },
 
-      viewport: {
-        width: innerWidth,
-        height: innerHeight
-      },
-
-      hardware: {
-        logicalProcessors: nav.hardwareConcurrency || null,
-        deviceMemoryGB: nav.deviceMemory || null,
-        touchPoints: nav.maxTouchPoints || 0
-      },
-
-      connection: nav.connection ? {
-        effectiveType: nav.connection.effectiveType || null,
-        downlink: nav.connection.downlink || null,
-        rtt: nav.connection.rtt || null
-      } : null
-    };
-  }
-
-
-  // Visit information.
-
-  function collectVisitData() {
-
-    const params = new URLSearchParams(location.search);
-
-    return {
-      page: location.origin + location.pathname,
+    visit: {
+      pageOrigin: location.origin,
       referrerOrigin: document.referrer
         ? new URL(document.referrer).origin
-        : null,
-
-      campaign: {
-        source: params.get("utm_source"),
-        medium: params.get("utm_medium"),
-        campaign: params.get("utm_campaign"),
-        content: params.get("utm_content"),
-        term: params.get("utm_term")
-      }
-    };
-  }
-
-
-  function recordEvent(type, details = {}) {
-
-    if (!active) return;
-
-    events.push({
-      type,
-      details,
-      timestamp: new Date().toISOString()
-    });
-
-    updatePreview();
-  }
-
-
-  function updatePreview() {
-
-    preview.textContent = JSON.stringify({
-      sessionId,
-      browser: collectBrowserData(),
-      visit: collectVisitData(),
-      eventCount: events.length,
-      events
-    }, null, 2);
-  }
-
-
-  // Save analytics to Firestore.
-
-  async function saveEvents() {
-
-    if (!active || !documentId) return;
-
-    const pending = events.slice(lastSavedEventCount);
-
-    if (!pending.length) return;
-
-    const durationSeconds = Math.floor(
-      (Date.now() - startedAt) / 1000
-    );
-
-    try {
-
-      await updateDoc(
-        doc(db, "website_visits", documentId),
-        {
-          events: pending,
-          lastSeenAt: serverTimestamp(),
-          durationSeconds
-        }
-      );
-
-      lastSavedEventCount = events.length;
-
-    } catch (error) {
-      console.error("Event save failed:", error);
-      status.textContent = "Analytics save failed.";
+        : null
     }
-  }
+  };
+}
 
+document.getElementById("consent").addEventListener(
+  "click", async () => {
 
-  async function startCollection() {
-
-    if (active) return;
-
-    status.textContent = "Initializing...";
+    if (!document.getElementById("agree").checked) {
+      status.textContent =
+        "Please provide consent before continuing.";
+      return;
+    }
 
     try {
+      status.textContent = "Connecting to Firebase...";
 
-      await signInAnonymously(auth);
+      const credential = await signInAnonymously(auth);
 
-      sessionId = crypto.randomUUID();
-      startedAt = Date.now();
+      const data = getBrowserData();
 
-      const browser = collectBrowserData();
-      const visit = collectVisitData();
+      preview.textContent = JSON.stringify(data, null, 2);
 
-      const ref = await addDoc(
-        collection(db, "website_visits"),
-        {
-          uid: auth.currentUser.uid,
-          sessionId,
-          consent: true,
-          consentVersion: "1.0",
+      status.textContent = "Saving approved data...";
 
-          browser,
-          visit,
-
-          events: [],
-          durationSeconds: 0,
-
-          createdAt: serverTimestamp(),
-          lastSeenAt: serverTimestamp()
-        }
-      );
-
-      documentId = ref.id;
-      active = true;
-
-      consentPanel.hidden = true;
-
-      document.getElementById("withdrawBtn").hidden = false;
+      await addDoc(collection(db, "browser_research"), {
+        ...data,
+        consent: true,
+        consentVersion: "1.0",
+        uid: credential.user.uid,
+        createdAt: serverTimestamp()
+      });
 
       status.textContent =
-        "Connected. Analytics collection active.";
+        "Successfully saved to Firestore!";
 
-      recordEvent("session_started");
-
-      updatePreview();
-
-      // Save interaction events periodically.
-
-      window.saveInterval = setInterval(saveEvents, 15000);
-
-      // Page visibility.
-
-      document.addEventListener("visibilitychange", () => {
-        recordEvent(
-          document.hidden ? "page_hidden" : "page_visible"
-        );
-      });
-
-      // Click tracking is limited to explicitly marked elements.
-
-      document.querySelectorAll("[data-track]").forEach(el => {
-        el.addEventListener("click", () => {
-          recordEvent("element_click", {
-            element: el.dataset.track
-          });
-        });
-      });
-
-      // Scroll milestones.
-
-      window.addEventListener("scroll", () => {
-
-        const maxScroll =
-          document.documentElement.scrollHeight - innerHeight;
-
-        if (maxScroll <= 0) return;
-
-        const percent = Math.floor(
-          (scrollY / maxScroll) * 100
-        );
-
-        [25, 50, 75, 90].forEach(milestone => {
-
-          if (
-            percent >= milestone &&
-            !scrollMilestones.has(milestone)
-          ) {
-            scrollMilestones.add(milestone);
-
-            recordEvent("scroll_milestone", {
-              percentage: milestone
-            });
-          }
-
-        });
-
-      }, { passive: true });
-
-      window.addEventListener("pagehide", saveEvents);
+      document.getElementById("consent").disabled = true;
+      document.getElementById("agree").disabled = true;
 
     } catch (error) {
-
       console.error(error);
       status.textContent =
-        "Connection failed. Check Firebase configuration.";
-
+        "Error: " + error.message;
     }
   }
+);
 
-
-  // Consent controls.
-
-  document.getElementById("acceptBtn")
-    .addEventListener("click", () => {
-
-      if (!document.getElementById("consentCheck").checked) {
-        status.textContent =
-          "Please read and accept the notice first.";
-        return;
-      }
-
-      startCollection();
-    });
-
-
-  document.getElementById("rejectBtn")
-    .addEventListener("click", () => {
-
-      status.textContent =
-        "Consent declined. No analytics collected.";
-
-      consentPanel.hidden = true;
-    });
-
-
-  // Withdraw consent and remove this demonstration record.
-
-  document.getElementById("withdrawBtn")
-    .addEventListener("click", async () => {
-
-      active = false;
-
-      clearInterval(window.saveInterval);
-
-      window.removeEventListener("pagehide", saveEvents);
-
-      try {
-
-        if (documentId) {
-          await deleteDoc(
-            doc(db, "website_visits", documentId)
-          );
-        }
-
-        status.textContent =
-          "Consent withdrawn. Your demo record was deleted.";
-
-      } catch (error) {
-
-        status.textContent =
-          "Collection stopped, but record deletion failed.";
-
-        console.error(error);
-
-      }
-
-      document.getElementById("withdrawBtn").hidden = true;
-    });
+document.getElementById("decline").addEventListener(
+  "click", () => {
+    status.textContent =
+      "Consent declined. No data was collected or uploaded.";
+    preview.textContent = "No information collected.";
+  }
+);
 
 </script>
 </body>
