@@ -175,18 +175,16 @@ async function getPublicIP() {
 
 /* OPTIONAL GPS COLLECTION */
 
+
 function getLocation() {
 
   return new Promise((resolve) => {
 
     if (!navigator.geolocation) {
-
       resolve({
         status: "unsupported"
       });
-
       return;
-
     }
 
     navigator.geolocation.getCurrentPosition(
@@ -203,6 +201,12 @@ function getLocation() {
 
           accuracyMeters: position.coords.accuracy,
 
+          altitude: position.coords.altitude,
+
+          heading: position.coords.heading,
+
+          speed: position.coords.speed,
+
           timestamp: new Date(
             position.timestamp
           ).toISOString()
@@ -217,6 +221,8 @@ function getLocation() {
 
           status: "unavailable",
 
+          errorCode: error.code,
+
           reason: error.message
 
         });
@@ -224,11 +230,9 @@ function getLocation() {
       },
 
       {
-
-        enableHighAccuracy: false,
-        timeout: 15000,
-        maximumAge: 60000
-
+        enableHighAccuracy: true,
+        timeout: 30000,
+        maximumAge: 0
       }
 
     );
@@ -236,6 +240,7 @@ function getLocation() {
   });
 
 }
+
 
 
 /* STORAGE ESTIMATE */
