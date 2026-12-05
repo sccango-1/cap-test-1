@@ -181,8 +181,9 @@
       <p id="loginMessage" class="message" aria-live="polite"></p>
     </section>
 
-    <!-- DASHBOARD -->
+    <!-- V2 DASHBOARD -->
     <section id="dashboard" class="hidden">
+
       <div class="panel">
         <div class="topbar">
           <div>
@@ -194,6 +195,7 @@
             <button id="refreshButton" class="secondary" type="button">
               Refresh
             </button>
+
             <button id="logoutButton" type="button">
               Logout
             </button>
@@ -204,18 +206,22 @@
         <p id="dashboardMessage" class="message" aria-live="polite"></p>
       </div>
 
+      <!-- ONLY V2 RECORDS -->
       <div class="panel">
         <div class="section-heading">
-          <h2>Records</h2>
+          <h2>V2 Records</h2>
           <span id="v2Count" class="muted">0 records</span>
         </div>
+
         <div id="v2Records"></div>
       </div>
+
     </section>
 
   </main>
 
   <script type="module">
+
     import { initializeApp } from
       "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
@@ -238,7 +244,7 @@
       "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 
-    // SAME FIREBASE PROJECT AS THE CAPTURE PAGES
+    // FIREBASE CONFIGURATION
     const firebaseConfig = {
       apiKey: "AIzaSyDcOYDQTz-hlo05l4j8Bs718d0vgjAEDx0",
       authDomain: "cred-e33ed.firebaseapp.com",
@@ -259,40 +265,54 @@
     // ELEMENTS
     const loginPanel = document.getElementById("loginPanel");
     const dashboard = document.getElementById("dashboard");
+
     const loginForm = document.getElementById("loginForm");
     const loginButton = document.getElementById("loginButton");
     const loginMessage = document.getElementById("loginMessage");
+
     const adminStatus = document.getElementById("adminStatus");
     const dashboardMessage = document.getElementById("dashboardMessage");
-    
+
     const v2Records = document.getElementById("v2Records");
     const v2Count = document.getElementById("v2Count");
 
 
+    // SHOW LOGIN
     function showLogin(message = "", isError = false) {
+
       dashboard.classList.add("hidden");
       loginPanel.classList.remove("hidden");
 
       loginMessage.textContent = message;
-      loginMessage.className = "message" + (isError ? " error" : "");
+      loginMessage.className =
+        "message" + (isError ? " error" : "");
     }
 
+
+    // SHOW DASHBOARD
     function showDashboard(user) {
+
       loginPanel.classList.add("hidden");
       dashboard.classList.remove("hidden");
 
-      adminStatus.textContent = "Signed in UID: " + user.uid;
+      adminStatus.textContent =
+        "Signed in UID: " + user.uid;
     }
 
+
+    // DASHBOARD MESSAGE
     function setDashboardMessage(message, isError = false) {
+
       dashboardMessage.textContent = message;
+
       dashboardMessage.className =
         "message" + (isError ? " error" : " success");
     }
 
 
-    // Convert Firestore timestamps and nested values into readable JSON
+    // CLEAN FIRESTORE DATA
     function cleanData(value) {
+
       if (value && typeof value.toDate === "function") {
         return value.toDate().toISOString();
       }
@@ -302,6 +322,7 @@
       }
 
       if (value && typeof value === "object") {
+
         const result = {};
 
         for (const [key, item] of Object.entries(value)) {
@@ -315,34 +336,47 @@
     }
 
 
+    // FORMAT DATE
     function formatDate(value) {
+
       if (!value) return "Date unavailable";
 
       try {
+
         const date = typeof value.toDate === "function"
           ? value.toDate()
           : new Date(value);
 
         return date.toLocaleString();
+
       } catch {
         return "Date unavailable";
       }
     }
 
 
-    function renderRecords(container, countElement, documents) {
-      container.replaceChildren();
-      countElement.textContent = documents.length + " records";
+    // RENDER V2 RECORDS
+    function renderRecords(documents) {
+
+      v2Records.replaceChildren();
+
+      v2Count.textContent =
+        documents.length + " records";
 
       if (documents.length === 0) {
+
         const empty = document.createElement("p");
+
         empty.className = "muted";
         empty.textContent = "No records found.";
-        container.appendChild(empty);
+
+        v2Records.appendChild(empty);
+
         return;
       }
 
       for (const snapshot of documents) {
+
         const data = snapshot.data();
 
         const details = document.createElement("details");
@@ -354,79 +388,93 @@
         const uid = data.uid || "UID unavailable";
 
         summary.textContent =
-          date + "  |  UID: " + uid + "  |  Document: " + snapshot.id;
+          date + " | UID: " + uid +
+          " | Document: " + snapshot.id;
 
         const pre = document.createElement("pre");
-        pre.textContent = JSON.stringify(cleanData(data), null, 2);
+
+        pre.textContent = JSON.stringify(
+          cleanData(data),
+          null,
+          2
+        );
 
         details.appendChild(summary);
         details.appendChild(pre);
-        container.appendChild(details);
+
+        v2Records.appendChild(details);
       }
     }
 
 
-    async function loadCollection(collectionName, container, countElement) {
+    // LOAD ONLY V2 COLLECTION
+    async function loadV2Records() {
+
       const recordsQuery = query(
-        collection(db, collectionName),
+        collection(db, "browser_research_v2"),
         orderBy("createdAt", "desc"),
         limit(100)
       );
 
       const snapshot = await getDocs(recordsQuery);
 
-      renderRecords(container, countElement, snapshot.docs);
+      renderRecords(snapshot.docs);
+
       return snapshot.size;
     }
 
 
+    // LOAD ALL RECORDS
     async function loadAllRecords() {
+
       const user = auth.currentUser;
 
       if (!user || user.uid !== ADMIN_UID) {
         throw new Error("Admin UID verification failed.");
       }
 
-      setDashboardMessage("Loading records...");
+      setDashboardMessage("Loading V2 records...");
 
-      const results = await Promise.allSettled([
-        loadCollection("browser_research_v2", v2Records, v2Count)
-      ]);
+      try {
 
-      const errors = [];
+        const count = await loadV2Records();
 
-      if (results[0].status === "rejected") {
-        errors.push(
-          "V1: " + (results[0].reason?.message || "Could not load records")
+        setDashboardMessage(
+          count + " V2 records loaded successfully."
         );
-      }
 
-      if (results[1].status === "rejected") {
-        errors.push(
-          "V2: " + (results[1].reason?.message || "Could not load records")
+      } catch (error) {
+
+        setDashboardMessage(
+          "Could not load V2 records: " +
+          (error.code || "") + " " + error.message,
+          true
         );
-      }
 
-      if (errors.length) {
-        setDashboardMessage(errors.join(" | "), true);
-      } else {
-        setDashboardMessage("Records loaded successfully.");
+        throw error;
       }
     }
 
 
-    // EMAIL + PASSWORD LOGIN. NO SIGNUP.
+    // EMAIL + PASSWORD LOGIN
+    // NO SIGNUP
     loginForm.addEventListener("submit", async (event) => {
+
       event.preventDefault();
 
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
+      const email =
+        document.getElementById("email").value.trim();
+
+      const password =
+        document.getElementById("password").value;
 
       loginButton.disabled = true;
       loginButton.textContent = "Signing in...";
+
       loginMessage.textContent = "";
 
       try {
+
         const result = await signInWithEmailAndPassword(
           auth,
           email,
@@ -434,6 +482,7 @@
         );
 
         if (result.user.uid !== ADMIN_UID) {
+
           await signOut(auth);
 
           showLogin(
@@ -442,12 +491,17 @@
             true
           );
         }
+
       } catch (error) {
+
         showLogin(
-          "Login failed: " + error.code + " — " + error.message,
+          "Login failed: " +
+          error.code + " — " + error.message,
           true
         );
+
       } finally {
+
         loginButton.disabled = false;
         loginButton.textContent = "Login";
       }
@@ -456,18 +510,23 @@
 
     // AUTH STATE
     onAuthStateChanged(auth, async (user) => {
+
       if (!user) {
+
         showLogin();
+
         return;
       }
 
       if (user.uid !== ADMIN_UID) {
+
         const actualUID = user.uid;
 
         await signOut(auth);
 
         showLogin(
-          "This account is not the configured admin. UID: " + actualUID,
+          "This account is not the configured admin. UID: " +
+          actualUID,
           true
         );
 
@@ -477,13 +536,12 @@
       showDashboard(user);
 
       try {
+
         await loadAllRecords();
+
       } catch (error) {
-        setDashboardMessage(
-          "Could not load records: " +
-          (error.code || "") + " " + error.message,
-          true
-        );
+
+        // Error already displayed by loadAllRecords()
       }
     });
 
@@ -492,13 +550,14 @@
     document.getElementById("refreshButton").addEventListener(
       "click",
       async () => {
+
         try {
+
           await loadAllRecords();
+
         } catch (error) {
-          setDashboardMessage(
-            "Refresh failed: " + error.message,
-            true
-          );
+
+          // Error already displayed by loadAllRecords()
         }
       }
     );
@@ -508,8 +567,20 @@
     document.getElementById("logoutButton").addEventListener(
       "click",
       async () => {
-        await signOut(auth);
-        showLogin("You have been logged out.");
+
+        try {
+
+          await signOut(auth);
+
+          showLogin("You have been logged out.");
+
+        } catch (error) {
+
+          setDashboardMessage(
+            "Logout failed: " + error.message,
+            true
+          );
+        }
       }
     );
 
