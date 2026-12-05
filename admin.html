@@ -206,15 +206,7 @@
 
       <div class="panel">
         <div class="section-heading">
-          <h2>V1 Records</h2>
-          <span id="v1Count" class="muted">0 records</span>
-        </div>
-        <div id="v1Records"></div>
-      </div>
-
-      <div class="panel">
-        <div class="section-heading">
-          <h2>V2 Records</h2>
+          <h2>Records</h2>
           <span id="v2Count" class="muted">0 records</span>
         </div>
         <div id="v2Records"></div>
@@ -272,10 +264,8 @@
     const loginMessage = document.getElementById("loginMessage");
     const adminStatus = document.getElementById("adminStatus");
     const dashboardMessage = document.getElementById("dashboardMessage");
-
-    const v1Records = document.getElementById("v1Records");
+    
     const v2Records = document.getElementById("v2Records");
-    const v1Count = document.getElementById("v1Count");
     const v2Count = document.getElementById("v2Count");
 
 
@@ -400,7 +390,6 @@
       setDashboardMessage("Loading records...");
 
       const results = await Promise.allSettled([
-        loadCollection("browser_research", v1Records, v1Count),
         loadCollection("browser_research_v2", v2Records, v2Count)
       ]);
 
